@@ -1,0 +1,2 @@
+# No external dependencies required
+# Core agent framework uses only Python standard library

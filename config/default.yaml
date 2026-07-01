@@ -1,0 +1,44 @@
+# Agent配置
+agent:
+  name: "risk-assistant"
+  version: "1.0.0"
+  max_steps: 5           # 最大推理步数
+  max_turns: 10          # 最大对话轮数
+
+# 工具配置
+tools:
+  risk_assessment:
+    enabled: true
+    score_range: [0, 100]
+    risk_levels:
+      - name: "低风险"
+        min: 75
+      - name: "中风险"
+        min: 60
+      - name: "高风险"
+        min: 0
+  sentiment_search:
+    enabled: true
+    default_lookback_days: 30
+  customer_profile:
+    enabled: true
+  feature_compute:
+    enabled: true
+
+# 安全护栏配置
+guardrails:
+  input_filter:
+    enabled: true
+    max_input_length: 5000
+    block_patterns:
+      - "绕过风控"
+      - "规避检测"
+      - "jailbreak"
+      - "bypass"
+  output_filter:
+    enabled: true
+    redact_patterns:
+      - "id_card"
+      - "phone_number"
+      - "bank_card"
+      - "email"
