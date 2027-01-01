@@ -28,7 +28,7 @@ class TestReactEngine(unittest.TestCase):
         self.assertIn("answer", result)
 
     def test_sentiment_query(self):
-        result = self.engine.run("查询维他动力的舆情")
+        result = self.engine.run("查询虚构设备甲的舆情")
         self.assertIn("answer", result)
 
     def test_blocked_input(self):
@@ -67,7 +67,7 @@ class TestToolRegistry(unittest.TestCase):
     def test_execute_tool(self):
         result = self.registry.execute("customer_profile", {"customer_id": "C001"})
         self.assertIn("data", result)
-        self.assertEqual(result["data"]["name"], "维他动力（北京）科技有限公司")
+        self.assertEqual(result["data"]["name"], "虚构设备甲公司")
 
     def test_register_custom_tool(self):
         class CustomTool(RiskAssessmentTool):
@@ -101,7 +101,7 @@ class TestCustomerProfileTool(unittest.TestCase):
     def test_known_customer(self):
         tool = CustomerProfileTool()
         result = tool.execute({"customer_id": "C001"})
-        self.assertEqual(result["data"]["name"], "维他动力（北京）科技有限公司")
+        self.assertEqual(result["data"]["name"], "虚构设备甲公司")
 
     def test_unknown_customer(self):
         tool = CustomerProfileTool()

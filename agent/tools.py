@@ -6,6 +6,7 @@
 """
 
 from typing import Any, Optional
+import hashlib
 
 
 class ToolBase:
@@ -36,8 +37,8 @@ class RiskAssessmentTool(ToolBase):
 
     def execute(self, params: dict) -> dict:
         customer_id = params.get("customer_id", "")
-        # Demo: 基于客户ID哈希生成确定性评分
-        score = (hash(customer_id) % 40) + 50  # 50-90范围
+        # Legacy demo only: stable hash-derived dummy score, not credit risk
+        score = (int(hashlib.sha256(customer_id.encode()).hexdigest()[:8], 16) % 40) + 50  # 50-90范围
         level = "低风险" if score >= 75 else "中风险" if score >= 60 else "高风险"
         recommendation = {
             "低风险": "可正常开展业务，建议定期复核",
@@ -48,6 +49,7 @@ class RiskAssessmentTool(ToolBase):
         return {
             "tool": self.name,
             "data": {
+                "note": "Legacy synthetic demonstration only; no real credit score or decision",
                 "customer_id": customer_id,
                 "score": score,
                 "level": level,
@@ -72,12 +74,12 @@ class SentimentSearchTool(ToolBase):
 
     # Demo舆情数据
     DEMO_DATA = {
-        "维他动力": [
-            {"title": "维他动力完成5亿元Pre-A轮融资", "sentiment": "positive", "date": "2026-06-28"},
-            {"title": "维他动力人形机器人量产计划曝光", "sentiment": "positive", "date": "2026-06-20"},
+        "虚构设备甲": [
+            {"title": "虚构设备甲模拟融资事件", "sentiment": "positive", "date": "2026-06-28"},
+            {"title": "虚构设备甲模拟产品计划事件", "sentiment": "positive", "date": "2026-06-20"},
         ],
-        "中科软科技": [
-            {"title": "中科软科技中标某银行核心系统升级项目", "sentiment": "positive", "date": "2026-06-25"},
+        "虚构软件乙": [
+            {"title": "虚构软件乙模拟中标事件", "sentiment": "positive", "date": "2026-06-25"},
         ],
     }
 
@@ -115,7 +117,7 @@ class CustomerProfileTool(ToolBase):
     # Demo客户数据
     DEMO_PROFILES = {
         "C001": {
-            "name": "维他动力（北京）科技有限公司",
+            "name": "虚构设备甲公司",
             "industry": "人工智能/机器人",
             "registered_capital": "5000万元",
             "established": "2023-05",
@@ -123,7 +125,7 @@ class CustomerProfileTool(ToolBase):
             "risk_tags": ["高增长", "融资活跃"],
         },
         "C002": {
-            "name": "中科软科技有限公司",
+            "name": "虚构软件乙公司",
             "industry": "金融IT/软件开发",
             "registered_capital": "1.2亿元",
             "established": "2008-03",

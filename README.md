@@ -1,129 +1,73 @@
-# AI Agent Risk Assistant 🤖🛡️
+# AI Agent Risk Assistant | 风控证据复核助手
 
-> **AI Agent驱动的金融风控助手** — 基于ReAct推理框架，集成多工具调用能力，实现风险评估、舆情监控、客户画像的智能对话式交互。
+A **portfolio prototype**, not a lending system. An auditable, read-only agent workflow collects synthetic case evidence, detects missing information and review signals, and produces structured review handoffs. It never approves or denies credit.
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+面向金融风控分析与产品评审的个人项目：将工具调用、规则检查、证据溯源、人工复核、离线评测串联起来。所有示例数据均为虚构，不代表真实客户、生产模型或实际业务收益。
 
-## 🎯 业务背景
+## Quick start / 快速体验
 
-传统风控系统依赖规则引擎和批量跑批，缺乏灵活性和实时交互能力。本助手将LLM Agent架构引入风控场景，通过自然语言对话完成风险评估、舆情查询、客户画像等任务，将风控分析师的工作效率提升3-5倍。
-
-## ✨ 核心功能
-
-| 功能 | 描述 |
-|------|------|
-| 🧠 ReAct推理引擎 | 思考→行动→观察循环，支持多步推理和工具链调用 |
-| 🔧 可插拔工具系统 | 风险评估、舆情查询、客户画像、特征计算4大内置工具 |
-| 💬 多轮对话管理 | 上下文感知的对话历史，支持追问和修正 |
-| 📊 结构化输出 | JSON Schema约束的输出格式，确保下游系统可解析 |
-| 🔐 安全护栏 | 输入过滤+输出审查双层安全机制，防止敏感信息泄露 |
-
-## 📐 系统架构
-
-```
-┌─────────────────────────────────────────────────────┐
-│                    用户交互层                         │
-│              自然语言输入 → 结构化输出                  │
-└──────────────────────┬──────────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────────┐
-│                  Agent核心引擎                        │
-│  ┌─────────┐  ┌─────────┐  ┌─────────┐             │
-│  │ ReAct   │→ │ 工具    │→ │ 输出    │             │
-│  │ 推理器  │  │ 调度器  │  │ 格式化  │             │
-│  └─────────┘  └─────────┘  └─────────┘             │
-└──────────────────────┬──────────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────────┐
-│                  工具执行层                           │
-│  ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐              │
-│  │风险  │ │舆情  │ │客户  │ │特征  │              │
-│  │评估  │ │查询  │ │画像  │ │计算  │              │
-│  └──────┘ └──────┘ └──────┘ └──────┘              │
-└──────────────────────┬──────────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────────┐
-│                  安全护栏层                           │
-│         输入过滤 → 输出审查 → 敏感信息脱敏             │
-└─────────────────────────────────────────────────────┘
-```
-
-## 🚀 快速开始
+Requires Python 3.10+, no dependencies, network or API key for offline mode.
 
 ```bash
-pip install -r requirements.txt
-
-# 运行交互式Agent
-python -m agent.main
-
-# 运行示例对话
-python examples/demo_conversation.py
+python -m agent.evidence_workflow DEMO-002
+python -m agent.evidence_workflow --evaluate
+python -m unittest discover -s tests -v
+python examples/build_demo.py  # refresh docs/demo.html from the actual outputs
 ```
 
-## 🧠 ReAct推理流程
+Open [docs/demo.html](docs/demo.html) locally for the interactive offline dashboard, or inspect the CLI JSON.
 
+| Case | Demonstration | Expected status |
+|---|---|---|
+| DEMO-001 | Complete, no rule signals | READY_FOR_HUMAN_REVIEW |
+| DEMO-002 | Inflow drop, past due, review event | REVIEW_REQUIRED |
+| DEMO-003 | Missing transaction evidence | HOLD_FOR_EVIDENCE |
+| DEMO-004 | Untrusted instruction-like text within evidence | REVIEW_REQUIRED |
+
+`READY_FOR_HUMAN_REVIEW` is **not approval**. All decisions remain with a human reviewer. Rules and thresholds are illustrative, not learned or calibrated for credit assessment.
+
+## Architecture / 架构
+
+```text
+case ID → bounded planner → allowlisted read-only tools
+                               │
+                               ▼
+                        evidence ledger (id, source, SHA-256)
+                               │
+                               ▼
+                 deterministic checks + missing-information gate
+                               │
+                               ▼
+                    structured report / human handoff
 ```
-用户: "评估客户C001的信用风险"
 
-Agent思考: 需要获取客户画像和风险评分
-  → 调用工具: customer_profile(customer_id="C001")
-  → 观察: {name: "XX科技", industry: "制造业", ...}
+- **Planner:** deterministic offline state machine; optional model planner with explicit configuration. Does not log hidden model reasoning. Logs observable tool invocations and evidence references.
+- **Tool boundary:** three allowed data retrieval actions. Rejects repeat, cross-case, unknown and mutation actions; caps calls at three.
+- **Evidence:** synthetic fixtures, provenance labels and individual SHA-256 digests. Report verification detects changed content, status or broken references under the demo contract; hashes are not signatures and cannot prove data authenticity.
+- **Review gates:** missing evidence holds the case; rule findings request review; even clear cases await a human. No actual lending decisions or external financial actions.
+- **Evaluation:** four authored synthetic fixtures and tests of malformed evidence, planner failures, tool allowlisting, case isolation and report consistency. These are reproducibility checks, not real-world accuracy metrics.
 
-Agent思考: 还需要舆情信息判断近期风险
-  → 调用工具: sentiment_search(company="XX科技")
-  → 观察: [{title: "XX科技中标1.2亿项目", sentiment: "positive"}, ...]
+## Optional model-driven planning / 可选模型规划
 
-Agent思考: 综合画像和舆情，计算风险评分
-  → 调用工具: risk_assessment(customer_id="C001", factors={...})
-  → 观察: {score: 72, level: "低风险", ...}
-
-Agent输出: "客户C001（XX科技）综合风险评分72分，属于低风险等级..."
-```
-
-## 🧪 测试
+The runnable default is fully offline. For experimental model-driven tool selection, install the modern OpenAI Python SDK separately and use your authorized API credentials and explicit model:
 
 ```bash
-python -m pytest tests/ -v
+pip install openai
+# Configure your approved OPENAI_API_KEY securely outside the repository.
+python -m agent.evidence_workflow DEMO-002 --model YOUR_SUPPORTED_MODEL
 ```
 
-覆盖：ReAct推理循环、工具调度、安全护栏、对话管理。
+This optional mode can incur API cost. Only the fictional case ID and available/completed tool names are sent; raw evidence is not transmitted. The model returns a constrained tool selection, and the local boundary validates it. It cannot decide credit, access other cases or call write tools. The request contract is covered with a stub client; **live API behavior has not been tested**. Model access, SDK compatibility and credentials must be verified separately.
 
-## 📁 项目结构
+## Legacy examples / 原版演示
 
-```
-ai-agent-risk-assistant/
-├── agent/
-│   ├── __init__.py          # 包入口
-│   ├── core.py              # ReAct推理引擎核心
-│   ├── tools.py             # 内置工具定义与执行
-│   ├── guardrails.py        # 安全护栏（输入过滤+输出审查）
-│   └── conversation.py      # 多轮对话管理器
-├── config/
-│   └── default.yaml         # 默认配置（工具参数、安全阈值）
-├── tests/
-│   └── test_agent.py        # 单元测试
-├── examples/
-│   └── demo_conversation.py # 示例对话脚本
-├── requirements.txt
-└── LICENSE
-```
+`python examples/demo_conversation.py` demonstrates the original rule-based prototype. Its artificial hash-derived score and static news/feature examples are not real observations, credit ratings or validated outcomes. For a safer, auditable review workflow, use `agent.evidence_workflow` above.
 
-## 🔧 技术亮点
+## Limitations / 边界
 
-1. **ReAct推理框架** — 实现Thought→Action→Observation循环，支持多步推理和工具链式调用
-2. **可插拔工具系统** — 工具通过JSON Schema定义接口，新增工具只需注册，无需修改核心引擎
-3. **安全护栏双层机制** — 输入层过滤敏感查询（如"绕过风控"），输出层审查敏感信息（如身份证号脱敏）
-4. **零外部LLM依赖** — 核心框架纯Python实现，可对接任意LLM后端（OpenAI/Anthropic/本地模型）
-5. **对话上下文管理** — 滑动窗口+关键信息提取，长对话不丢失关键上下文
+- No production dataset, financial integrations or decision automation. No measured production efficiency/accuracy claim.
+- No knowledge of the validity of actual financial records; missing/invalid demo inputs are held for review.
+- Optional model path has only offline contract tests; do not claim it is deployed or live-validated.
+- Intended as a personal portfolio for product workflow design, agent orchestration, evidence handling and acceptance testing.
 
-## 👤 适用场景
-
-- 银行风控分析师的智能助手
-- 金融数据产品的对话式查询接口
-- 合规审查的自动化辅助工具
-- AI Agent在金融领域的落地Demo
-
-## 📄 License
-
-MIT
+MIT license.

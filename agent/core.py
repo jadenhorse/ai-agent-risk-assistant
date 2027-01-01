@@ -216,7 +216,7 @@ class ReactEngine:
         match = re.search(r"[Cc](\d{3,})", text)
         if match:
             return f"C{match.group(1)}"
-        return "C001"  # 默认
+        return ""  # no silent default
 
     def _extract_company_name(self, text: str) -> str:
         """从文本中提取企业名称（简化版）"""
@@ -232,6 +232,8 @@ class ReactEngine:
         if not observations:
             return False
         # 至少有一个工具返回了有效结果
+        if "风险" in context.get("user_input", "") or "信用" in context.get("user_input", "") or "评分" in context.get("user_input", ""):
+            return any(obs.get("tool") == "risk_assessment" and "error" not in obs for obs in observations)
         return any("error" not in obs for obs in observations)
 
     def _synthesize_answer(self, user_input: str, context: dict) -> str:
